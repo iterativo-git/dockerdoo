@@ -6,8 +6,8 @@ set -x
 # and pass them as arguments to the odoo process if not present in the config file
 : ${PGHOST:=${DB_PORT_5432_TCP_ADDR}}
 : ${PGPORT:=${DB_PORT_5432_TCP_PORT}}
-: ${PGUSER:=${DB_ENV_POSTGRES_USER:=${POSTGRES_USER}}}
-: ${PGPASSWORD:=${DB_ENV_POSTGRES_PASSWORD:=${POSTGRES_PASSWORD}}}
+: ${PGUSER:=${POSTGRES_USER:-${DB_ENV_POSTGRES_USER}}}
+: ${PGPASSWORD:=${POSTGRES_PASSWORD:-${DB_ENV_POSTGRES_PASSWORD}}}
 
 # set all variables
 
