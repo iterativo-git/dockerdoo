@@ -20,6 +20,10 @@ USER root
 ARG WKHTMLTOX_VERSION
 ENV WKHTMLTOX_VERSION=${WKHTMLTOX_VERSION}
 
+# Optional override of the Debian/Ubuntu codename used to pick the wkhtmltox .deb package (see .env). 
+# Empty means auto-detect with lsb_release.
+ARG WKHTMLTOX_DISTRO=
+
 # Use noninteractive to get rid of apt-utils message
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -65,12 +69,11 @@ RUN apt-get -qq update \
     vim \
     zip \
     xz-utils \
-    && \
-    if [ "$(uname -m)" = "aarch64" ]; then \
-        curl -o wkhtmltox.deb -sSL https://github.com/wkhtmltopdf/packaging/releases/download/${WKHTMLTOX_VERSION}/wkhtmltox_${WKHTMLTOX_VERSION}.$(lsb_release -cs)_arm64.deb \
-    ; else \
-        curl -o wkhtmltox.deb -sSL https://github.com/wkhtmltopdf/packaging/releases/download/${WKHTMLTOX_VERSION}/wkhtmltox_${WKHTMLTOX_VERSION}.$(lsb_release -cs)_amd64.deb \
-    ; fi \
+    # Install wkhtmltox: resolve the CPU architecture and distro codename (explicit override first, auto-detected value otherwise)
+    && arch="$(dpkg --print-architecture)" \
+    && distro="${WKHTMLTOX_DISTRO:-$(lsb_release -cs)}" \
+    && curl -fsSL -o wkhtmltox.deb \
+        "https://github.com/wkhtmltopdf/packaging/releases/download/${WKHTMLTOX_VERSION}/wkhtmltox_${WKHTMLTOX_VERSION}.${distro}_${arch}.deb" \
     && apt-get install -y --no-install-recommends ./wkhtmltox.deb \
     && apt-get autopurge -yqq \
     && rm -rf /var/lib/apt/lists/* wkhtmltox.deb /tmp/*
