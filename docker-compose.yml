@@ -9,6 +9,9 @@ services:
         - PYTHON_VERSION=${PYTHON_VERSION}
         - OS_VARIANT=${OS_VARIANT}
         - WKHTMLTOX_VERSION=${WKHTMLTOX_VERSION}
+        # Optional override of the wkhtmltox package codename (see .env).
+        # An empty value falls back to auto-detection in the Dockerfile.
+        - WKHTMLTOX_DISTRO=${WKHTMLTOX_DISTRO:-}
     env_file: .env
     
     restart: unless-stopped
