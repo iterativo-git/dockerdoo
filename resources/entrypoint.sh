@@ -62,6 +62,18 @@ workers = ${WORKERS}
 running_env = ${RUNNING_ENV}" > $ODOO_RC
 fi
 
+# Sincroniza workers y limites de memoria/cron desde el entorno en cada arranque.
+# odoo.conf solo se genera cuando no existe, por lo que cambios posteriores en .env
+# se ignorarian si el archivo persiste (montado o reutilizado).
+if [ -f "${ODOO_RC}" ]; then
+  sed -i \
+    -e "s/^workers = .*/workers = ${WORKERS}/" \
+    -e "s/^limit_memory_hard = .*/limit_memory_hard = ${LIMIT_MEMORY_HARD}/" \
+    -e "s/^limit_memory_soft = .*/limit_memory_soft = ${LIMIT_MEMORY_SOFT}/" \
+    -e "s/^max_cron_threads = .*/max_cron_threads = ${MAX_CRON_THREADS}/" \
+    "${ODOO_RC}"
+fi
+
 if [ -z "$EXTRA_ADDONS_PATHS" ]; then
     echo "The variable \$EXTRA_ADDONS_PATHS is empty, using default addons_path"
 else
