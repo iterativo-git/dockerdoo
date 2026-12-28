@@ -24,7 +24,7 @@ First, clone the repository:
 git clone git@github.com:iterativo-git/dockerdoo.git && cd dockerdoo
 ```
 
-Next, configure your environment by copying the example `.env.example` to `.env` and adjusting the variables, especially `ODOO_VERSION` and `PSQL_VERSION`.
+Copy `.env.example` to `.env` (or a private file and pass `docker compose --env-file /path/to/private.env`). Set strong, distinct values for `POSTGRES_PASSWORD`, `POSTGRES_ADMIN_PASSWORD`, and `ADMIN_PASSWORD` before the first `up`. Adjust `ODOO_VERSION` and `PSQL_VERSION` as needed.
 
 ### Standalone (Default)
 
@@ -65,8 +65,11 @@ The `.env` file (copied from `.env.example`) is crucial. Key variables include:
 
 - `ODOO_VERSION`: Specifies the Odoo version (e.g., `17.0`). Must match the desired pre-built image tag or the source code version for hosted setups.
 - `PSQL_VERSION`: PostgreSQL version (e.g., `16`).
-- `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`: Database credentials.
-- `ADMIN_PASSWORD`: The master admin password for new Odoo databases.
+- `POSTGRES_DB`: Initial database created by PostgreSQL.
+- `POSTGRES_USER`, `POSTGRES_PASSWORD`: Odoo application role (not a superuser).
+- `POSTGRES_ADMIN_USER`, `POSTGRES_ADMIN_PASSWORD`: Bootstrap superuser for an empty DB volume only (not passed into the Odoo container).
+- `ADMIN_PASSWORD`: Odoo master password for database management.
+- `LIST_DB`: Defaults to `False` in `.env.example` (recommended for production).
 - `PIP_AUTO_INSTALL=1`: Set to `1` to automatically install Python requirements from custom addons on startup.
 - `UPGRADE_ODOO=1`: Set to `1` to attempt `odoo -u all` on startup.
 - `RUN_TESTS=1`: Set to `1` to run Odoo tests on startup (use `WITHOUT_TEST_TAGS` to exclude specific test tags).
@@ -158,7 +161,7 @@ There are two primary ways to handle your custom addons:
 
 ### SSH Key Access
 
-The base `docker-compose.yml` mounts your host's `~/.ssh/` directory into `/opt/odoo/.ssh/` inside the container. This allows processes within the container (like pip installing from a private git repository) to use your local SSH keys for authentication.
+Host SSH keys are **not** mounted in the base `docker-compose.yml`. Dev overlays (`dev-hosted.yml`, `dev-standalone.yml`, `dev-vscode.yml`) mount `~/.ssh` for git-over-SSH, or use a local compose override (dev-only; never in production stacks).
 
 ## Exposed Ports
 
@@ -185,6 +188,19 @@ your-project/
 ├── dev-hosted.yml                 # Override for hosted development
 ├── test-env.yml                   # Override for running tests
 └── ...                            # Other files (.gitignore, README.md, etc.)
+```
+
+### Workers y límites de memoria/cron
+
+El entrypoint genera `odoo.conf` (`${ODOO_RC}`, por defecto `/etc/odoo/odoo.conf`) solo cuando el archivo no existe. A partir de este cambio, en cada arranque se sincronizan `workers`, `limit_memory_hard`, `limit_memory_soft` y `max_cron_threads` con los valores de `WORKERS`, `LIMIT_MEMORY_HARD`, `LIMIT_MEMORY_SOFT` y `MAX_CRON_THREADS` del entorno, siempre que esas líneas existan sin comentar en `odoo.conf`.
+
+Cambiar `WORKERS` o los límites en `.env` **sigue requiriendo reiniciar Odoo** (`docker compose restart odoo` o recrear el contenedor), porque Odoo no recarga los workers en caliente. La sincronización evita que `odoo.conf` quede desalineado con `.env` sin avisar; no elimina el reinicio.
+
+Verificación después de cambiar esos valores y reiniciar:
+
+```bash
+grep -E '^WORKERS=|^LIMIT_MEMORY_HARD=|^LIMIT_MEMORY_SOFT=|^MAX_CRON_THREADS=' .env
+docker compose exec odoo grep -E '^workers |^limit_memory_hard |^limit_memory_soft |^max_cron_threads ' "${ODOO_RC:-/etc/odoo/odoo.conf}"
 ```
 
 ## Credits
