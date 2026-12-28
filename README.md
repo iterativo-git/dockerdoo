@@ -190,6 +190,19 @@ your-project/
 └── ...                            # Other files (.gitignore, README.md, etc.)
 ```
 
+### Workers y límites de memoria/cron
+
+El entrypoint genera `odoo.conf` (`${ODOO_RC}`, por defecto `/etc/odoo/odoo.conf`) solo cuando el archivo no existe. A partir de este cambio, en cada arranque se sincronizan `workers`, `limit_memory_hard`, `limit_memory_soft` y `max_cron_threads` con los valores de `WORKERS`, `LIMIT_MEMORY_HARD`, `LIMIT_MEMORY_SOFT` y `MAX_CRON_THREADS` del entorno, siempre que esas líneas existan sin comentar en `odoo.conf`.
+
+Cambiar `WORKERS` o los límites en `.env` **sigue requiriendo reiniciar Odoo** (`docker compose restart odoo` o recrear el contenedor), porque Odoo no recarga los workers en caliente. La sincronización evita que `odoo.conf` quede desalineado con `.env` sin avisar; no elimina el reinicio.
+
+Verificación después de cambiar esos valores y reiniciar:
+
+```bash
+grep -E '^WORKERS=|^LIMIT_MEMORY_HARD=|^LIMIT_MEMORY_SOFT=|^MAX_CRON_THREADS=' .env
+docker compose exec odoo grep -E '^workers |^limit_memory_hard |^limit_memory_soft |^max_cron_threads ' "${ODOO_RC:-/etc/odoo/odoo.conf}"
+```
+
 ## Credits
 
 Mainly based on dockery-odoo work by:
