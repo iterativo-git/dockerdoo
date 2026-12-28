@@ -160,6 +160,19 @@ There are two primary ways to handle your custom addons:
 
 The base `docker-compose.yml` mounts your host's `~/.ssh/` directory into `/opt/odoo/.ssh/` inside the container. This allows processes within the container (like pip installing from a private git repository) to use your local SSH keys for authentication.
 
+### Workers y límites de memoria/cron
+
+El entrypoint genera `odoo.conf` (`${ODOO_RC}`, por defecto `/etc/odoo/odoo.conf`) solo cuando el archivo no existe. Con este cambio, en cada arranque se sincronizan `workers`, `limit_memory_hard`, `limit_memory_soft` y `max_cron_threads` con los valores de `WORKERS`, `LIMIT_MEMORY_HARD`, `LIMIT_MEMORY_SOFT` y `MAX_CRON_THREADS` del entorno, siempre que esas líneas existan sin comentar en `odoo.conf`. Si se monta `config/odoo.conf`, que trae `; workers = 0` comentado, hay que descomentar esa línea para que la sincronización la actualice.
+
+Cambiar `WORKERS` o los límites en `.env` **sigue requiriendo reiniciar Odoo** (`docker compose restart odoo` o recrear el contenedor), porque Odoo no recarga los workers en caliente. La sincronización evita que `odoo.conf` quede desalineado con `.env` sin avisar; no elimina el reinicio.
+
+Verificación después de cambiar esos valores y reiniciar:
+
+```bash
+grep -E '^WORKERS=|^LIMIT_MEMORY_HARD=|^LIMIT_MEMORY_SOFT=|^MAX_CRON_THREADS=' .env
+docker compose exec odoo grep -E '^workers |^limit_memory_hard |^limit_memory_soft |^max_cron_threads ' "${ODOO_RC:-/etc/odoo/odoo.conf}"
+```
+
 ## Exposed Ports
 
 - `8069`: Odoo HTTP interface
